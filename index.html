@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hydroponic OS - Environmental Status</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        /* Palet Neon Dark Mode */
+        :root {
+            --bg-dark: #12121e;
+            --card-dark: #1f1f31;
+            --neon-green: #39ff14;
+            --neon-blue: #00ffff;
+            --neon-red: #ff3366;
+            --neon-yellow: #ffff00;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background-color: var(--bg-dark);
+            color: #e0e0e0;
+        }
+
+        /* Styling Card Futuristik */
+        .neon-card {
+            background-color: var(--card-dark);
+            border-radius: 10px;
+            padding: 24px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .neon-card:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 25px rgba(57, 255, 20, 0.3);
+        }
+
+        /* Glow Effect for Text */
+        .neon-text-green {
+            color: var(--neon-green);
+            text-shadow: 0 0 8px rgba(57, 255, 20, 0.7);
+        }
+        .neon-text-blue {
+            color: var(--neon-blue);
+            text-shadow: 0 0 8px rgba(0, 255, 255, 0.7);
+        }
+        .neon-text-red {
+            color: var(--neon-red);
+            text-shadow: 0 0 8px rgba(255, 51, 102, 0.7);
+        }
+        .neon-text-yellow {
+            color: var(--neon-yellow);
+            text-shadow: 0 0 8px rgba(255, 255, 0, 0.7);
+        }
+
+        /* Border Glow Indicator (Visual Feedback) */
+        .border-glow-red { border: 2px solid var(--neon-red); box-shadow: 0 0 10px var(--neon-red); }
+        .border-glow-green { border: 2px solid var(--neon-green); box-shadow: 0 0 10px var(--neon-green); }
+
+        /* Custom style untuk tabel */
+        .neon-table-container {
+            background-color: var(--card-dark);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .neon-table th {
+            background-color: rgba(57, 255, 20, 0.1);
+            color: var(--neon-green);
+            text-transform: uppercase;
+            font-size: 0.8rem;
+        }
+        .neon-table tr:nth-child(even) {
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+        .neon-table tr:hover {
+            background-color: rgba(0, 0, 0, 0.3);
+            transition: background-color 0.2s;
+        }
+
+        /* Garis pemisah pada chart */
+        .chart-container {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 16px;
+        }
+
+        /* Button Neon */
+        .neon-btn {
+            background-color: transparent;
+            border: 2px solid var(--neon-green);
+            color: var(--neon-green);
+            box-shadow: 0 0 5px var(--neon-green);
+            transition: all 0.3s ease;
+        }
+        .neon-btn:hover {
+            background-color: var(--neon-green);
+            color: var(--card-dark);
+            text-shadow: none;
+            box-shadow: 0 0 15px var(--neon-green);
+        }
+    </style>
+</head>
+<body>
+    <div class="max-w-7xl mx-auto p-4 sm:p-8 lg:p-12">
+        
+        <!-- Header & Title -->
+        <header class="mb-12 text-center">
+            <h1 class="text-5xl font-extrabold text-white tracking-widest">
+                <span class="neon-text-green">HYDRO</span><span class="neon-text-blue">P-OS</span>
+            </h1>
+            <p class="text-sm uppercase tracking-widest mt-2 text-gray-400">Environmental Monitoring v1.2 // Live Feed</p>
+        </header>
+
+        <!-- Ringkasan Data Utama (Metrics Grid) -->
+        <div id="summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+            
+            <!-- Card Suhu Udara -->
+            <div id="card-suhu" class="neon-card">
+                <h3 class="text-sm uppercase tracking-wider text-gray-400 mb-2">Air Temperature</h3>
+                <p id="suhu" class="text-5xl font-extrabold neon-text-red">-- °C</p>
+                <div class="mt-4 pt-3 border-t border-gray-700 flex justify-between items-center">
+                    <span id="status-suhu" class="text-xs font-semibold px-3 py-1 rounded-full border border-gray-600">CHECKING...</span>
+                    <span class="text-xs text-gray-500">Target: 25.0 °C</span>
+                </div>
+            </div>
+
+            <!-- Card Kelembapan Udara -->
+            <div id="card-hum" class="neon-card">
+                <h3 class="text-sm uppercase tracking-wider text-gray-400 mb-2">Humidity Level</h3>
+                <p id="humidity" class="text-5xl font-extrabold neon-text-blue">-- %</p>
+                <div class="mt-4 pt-3 border-t border-gray-700 flex justify-between items-center">
+                    <span id="status-hum" class="text-xs font-semibold px-3 py-1 rounded-full border border-gray-600">CHECKING...</span>
+                    <span class="text-xs text-gray-500">Target: 65.0 %</span>
+                </div>
+            </div>
+
+            <!-- Card Intensitas Cahaya -->
+            <div id="card-lux" class="neon-card">
+                <h3 class="text-sm uppercase tracking-wider text-gray-400 mb-2">Light Intensity</h3>
+                <p id="lux" class="text-5xl font-extrabold neon-text-yellow">-- Lux</p>
+                <div class="mt-4 pt-3 border-t border-gray-700 flex justify-between items-center">
+                    <span id="status-lux" class="text-xs font-semibold px-3 py-1 rounded-full border border-gray-600">CHECKING...</span>
+                    <span class="text-xs text-gray-500">Target: >8000 Lux</span>
+                </div>
+            </div>
+            
+            <!-- Card Status Sistem -->
+            <div id="card-status" class="neon-card border-glow-green">
+                <h3 class="text-sm uppercase tracking-wider text-gray-400 mb-2">System Status</h3>
+                <p id="system-status" class="text-5xl font-extrabold neon-text-green">ONLINE</p>
+                <div class="mt-4 pt-3 border-t border-gray-700 flex justify-between items-center">
+                    <span class="text-xs text-gray-500">Last Ping:</span>
+                    <span id="last-update" class="text-xs font-semibold text-gray-300">--:--:--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bagian Grafik dan Kontrol -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10">
+            
+            <!-- Grafik Utama -->
+            <div class="lg:col-span-2 neon-card chart-container">
+                <h2 class="text-xl font-bold mb-4 neon-text-blue">📈 Environmental Trend (10 Pings)</h2>
+                <div style="height: 380px;">
+                    <canvas id="chartSensor"></canvas>
+                </div>
+            </div>
+            
+            <!-- Kontrol Aksi Cepat & Alerts -->
+            <div class="lg:col-span-1">
+                
+                <!-- Aksi Cepat -->
+                <div class="neon-card mb-6">
+                    <h2 class="text-xl font-bold mb-4 neon-text-green">🕹️ Manual Override</h2>
+                    <button class="neon-btn w-full mb-3 font-semibold py-3 px-4 rounded-lg transition duration-300 text-sm">
+                        ACTIVATE LIGHTS (FORCE)
+                    </button>
+                    <button class="neon-btn w-full border-neon-blue text-neon-blue shadow-blue-glow font-semibold py-3 px-4 rounded-lg transition duration-300 text-sm" style="--neon-green: var(--neon-blue); box-shadow: 0 0 5px var(--neon-blue);">
+                        INITIATE WATER PUMP
+                    </button>
+                </div>
+
+                <!-- Notifikasi -->
+                <div id="notification-area" class="neon-card p-5 border-glow-green">
+                    <div class="flex items-start">
+                        <svg class="w-6 h-6 neon-text-green mr-3 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <div>
+                            <p class="text-lg font-bold neon-text-green">ALERT CONSOLE</p>
+                            <p id="current-alert" class="text-sm text-gray-300 mt-1">System status nominal. Proceed.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bagian Tabel Riwayat Data -->
+        <div class="neon-table-container">
+            <h2 class="text-xl font-bold p-6 neon-text-yellow border-b border-gray-700">📜 Data Logs (Last 10 Records)</h2>
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-left neon-table">
+                    <thead class="text-white uppercase text-sm">
+                        <tr>
+                            <th class="py-3 px-6">Log ID</th>
+                            <th class="py-3 px-6">Temp (°C)</th>
+                            <th class="py-3 px-6">Humidity (%)</th>
+                            <th class="py-3 px-6">Lux (cd)</th>
+                            <th class="py-3 px-6">Timestamp (UTC)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="data-table" class="text-gray-300">
+                        <!-- Loading placeholder -->
+                        <tr class="text-center"><td colspan="5" class="py-6 text-gray-500">
+                            <p class="animate-pulse">LOADING DATA...</p>
+                        </td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const suhuElem = document.getElementById('suhu');
+        const humElem = document.getElementById('humidity');
+        const luxElem = document.getElementById('lux');
+        const tableBody = document.getElementById('data-table');
+        const lastUpdateElem = document.getElementById('last-update');
+        const systemStatusElem = document.getElementById('system-status');
+        const currentAlertElem = document.getElementById('current-alert');
+        
+        const statusSuhuElem = document.getElementById('status-suhu');
+        const statusHumElem = document.getElementById('status-hum');
+        const statusLuxElem = document.getElementById('status-lux');
+
+        const cardSuhu = document.getElementById('card-suhu');
+        const cardHum = document.getElementById('card-hum');
+        const cardLux = document.getElementById('card-lux');
+        const cardStatus = document.getElementById('card-status');
+        const notificationArea = document.getElementById('notification-area');
+
+
+        // Target Values (Simulasi Batas Optimal)
+        const TARGET_TEMP_MAX = 29.0;
+        const TARGET_HUM_MIN = 60.0;
+        const TARGET_LUX_MIN = 8000;
+
+        // --- Chart.js Setup ---
+        const ctx = document.getElementById('chartSensor');
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    { 
+                        label: 'Temperature (°C)', 
+                        data: [], 
+                        borderColor: 'var(--neon-red)', 
+                        backgroundColor: 'rgba(255, 51, 102, 0.1)',
+                        tension: 0.4, 
+                        fill: true,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: 'var(--neon-red)',
+                    },
+                    { 
+                        label: 'Humidity (%)', 
+                        data: [], 
+                        borderColor: 'var(--neon-blue)', 
+                        backgroundColor: 'rgba(0, 255, 255, 0.1)',
+                        tension: 0.4, 
+                        fill: true,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: 'var(--neon-blue)',
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            font: { family: 'Space Grotesk' },
+                            color: '#e0e0e0',
+                        }
+                    },
+                },
+                scales: { 
+                    y: { 
+                        beginAtZero: false,
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                        ticks: { 
+                            font: { family: 'Space Grotesk' },
+                            color: '#e0e0e0',
+                        }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { 
+                            font: { family: 'Space Grotesk' },
+                            color: '#e0e0e0',
+                        }
+                    }
+                }
+            }
+        });
+
+        // Helper function to update status badge appearance
+        function updateStatusBadge(elem, status, colorClass, isNeon) {
+            elem.textContent = status;
+            elem.className = `text-xs font-semibold px-3 py-1 rounded-full border ${colorClass} ${isNeon ? 'neon-text-' + colorClass.split('-')[1] : ''}`;
+            
+            // Apply specific class for styling based on status color
+            if (colorClass.includes('green')) {
+                elem.style.borderColor = 'var(--neon-green)';
+            } else if (colorClass.includes('red')) {
+                 elem.style.borderColor = 'var(--neon-red)';
+            } else if (colorClass.includes('yellow')) {
+                 elem.style.borderColor = 'var(--neon-yellow)';
+            } else if (colorClass.includes('orange')) {
+                 elem.style.borderColor = 'var(--neon-yellow)';
+            }
+        }
+
+        // --- Fungsi Utama untuk Memuat dan Memperbarui Data ---
+        async function loadData() {
+            let data = [];
+            
+            // --- SIMULASI DATA ---
+            for (let i = 0; i < 15; i++) {
+                const now = new Date(Date.now() - (15 - i) * 7000); 
+                data.push({
+                    id: 15 - i,
+                    suhu: (25 + Math.random() * 5).toFixed(2), // 25.00 - 30.00
+                    humidity: (55 + Math.random() * 15).toFixed(2), // 55.00 - 70.00
+                    lux: (7500 + Math.random() * 4000).toFixed(2), // 7500 - 11500
+                    timestamp: `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`
+                });
+            }
+            data.reverse(); 
+            // --- END SIMULASI DATA ---
+
+
+            if (!data.length) {
+                tableBody.innerHTML = '<tr><td colspan="5" class="py-6 text-gray-500">NO DATA LOGS FOUND.</td></tr>';
+                return;
+            }
+
+            // Data terakhir (terbaru)
+            const latest = data[data.length - 1]; 
+            const latestSuhu = parseFloat(latest.suhu);
+            const latestHum = parseFloat(latest.humidity);
+            const latestLux = parseFloat(latest.lux);
+            const currentTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            // 1. Update ringkasan & status
+            suhuElem.textContent = latestSuhu.toFixed(1) + ' °C';
+            humElem.textContent = latestHum.toFixed(1) + ' %';
+            luxElem.textContent = latestLux.toFixed(0) + ' cd';
+            lastUpdateElem.textContent = currentTime;
+            
+            // Reset card borders
+            cardStatus.classList.remove('border-glow-red', 'border-glow-green');
+            notificationArea.classList.remove('border-glow-red', 'border-glow-green');
+            
+            let systemHealth = true;
+            let alertMessage = 'System status nominal. Proceed.';
+
+            // Status Suhu
+            if (latestSuhu > TARGET_TEMP_MAX) {
+                updateStatusBadge(statusSuhuElem, 'HIGH DANGER', 'red-800', true);
+                suhuElem.classList.add('neon-text-red');
+                systemHealth = false;
+                alertMessage = `CRITICAL: Air Temp (${latestSuhu.toFixed(1)} °C) exceeded threshold!`;
+            } else {
+                updateStatusBadge(statusSuhuElem, 'OPTIMAL', 'green-800', true);
+                suhuElem.classList.remove('neon-text-red');
+            }
+
+            // Status Kelembapan
+            if (latestHum < TARGET_HUM_MIN) {
+                updateStatusBadge(statusHumElem, 'LOW ALERT', 'yellow-800', true);
+                systemHealth = false;
+                if(alertMessage === 'System status nominal. Proceed.') alertMessage = `WARNING: Humidity (${latestHum.toFixed(1)} %) is too low.`;
+            } else {
+                updateStatusBadge(statusHumElem, 'OPTIMAL', 'green-800', true);
+            }
+            
+            // Status Cahaya
+            if (latestLux < TARGET_LUX_MIN) {
+                updateStatusBadge(statusLuxElem, 'LOW LIGHT', 'yellow-800', true);
+                systemHealth = false;
+                if(alertMessage === 'System status nominal. Proceed.') alertMessage = `WARNING: Lux reading (${latestLux.toFixed(0)} cd) is insufficient.`;
+            } else {
+                updateStatusBadge(statusLuxElem, 'ADEQUATE', 'green-800', true);
+            }
+
+            // Update System Status
+            if (systemHealth) {
+                systemStatusElem.textContent = 'ONLINE';
+                systemStatusElem.className = 'text-5xl font-extrabold neon-text-green';
+                cardStatus.classList.add('border-glow-green');
+                notificationArea.classList.add('border-glow-green');
+            } else {
+                systemStatusElem.textContent = 'WARNING';
+                systemStatusElem.className = 'text-5xl font-extrabold neon-text-red';
+                cardStatus.classList.add('border-glow-red');
+                notificationArea.classList.remove('border-glow-green');
+                notificationArea.classList.add('border-glow-red');
+                
+                // Change alert text color to red if critical
+                currentAlertElem.parentNode.parentNode.querySelector('.neon-text-green').classList.remove('neon-text-green');
+                currentAlertElem.parentNode.parentNode.querySelector('.text-lg').classList.add('neon-text-red');
+                currentAlertElem.classList.remove('text-gray-300');
+                currentAlertElem.classList.add('neon-text-red');
+            }
+
+            currentAlertElem.textContent = alertMessage;
+
+
+            // 2. Update tabel (10 data terbaru, terbaru di atas)
+            const tableData = data.slice(-10).reverse();
+            tableBody.innerHTML = tableData.map((row, index) => {
+                const isLatest = index === 0 ? 'neon-text-green font-bold' : '';
+                return `
+                    <tr class="transition-colors duration-200">
+                        <td class="py-3 px-6 text-center">${row.id}</td>
+                        <td class="py-3 px-6 ${isLatest}">${parseFloat(row.suhu).toFixed(1)}</td>
+                        <td class="py-3 px-6 ${isLatest}">${parseFloat(row.humidity).toFixed(1)}</td>
+                        <td class="py-3 px-6 ${isLatest}">${parseFloat(row.lux).toFixed(0)}</td>
+                        <td class="py-3 px-6 text-gray-500">${row.timestamp}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // 3. Update grafik (10 data terbaru, urutan dari terlama ke terbaru)
+            const chartData = data.slice(-10);
+            chart.data.labels = chartData.map(d => d.timestamp);
+            chart.data.datasets[0].data = chartData.map(d => parseFloat(d.suhu));
+            chart.data.datasets[1].data = chartData.map(d => parseFloat(d.humidity));
+            chart.update();
+        }
+
+        // Jalankan saat pertama kali dimuat dan set interval
+        loadData();
+        setInterval(loadData, 7000); 
+    </script>
+</body>
+</html>
